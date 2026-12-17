@@ -30,7 +30,17 @@ th{background:#eef1f5;position:sticky;top:0}.pos{color:#b3261e}.neg{color:#1a7f3
 // ---- Acorn grab bookmarklet ----
 const GRAB="(()=>{const r=[...document.querySelectorAll('.ec-result')].map(e=>{const a=e.querySelector('.ec-result-title a');return{title:a?a.innerText.trim():'',code:(a&&a.dataset.itemcode)||'',sub:((e.querySelector('.ec-result-subtitle')||{}).innerText||'').replace(/\\s+/g,' ').trim(),price:+((((e.querySelector('.ec-result-price')||{}).innerText||'').match(/[\\d,]+\\.\\d\\d/)||['0'])[0]).replace(',',''),url:a?new URL(a.getAttribute('href'),location.href).href:''}}).filter(x=>x.title);const s=JSON.stringify(r);navigator.clipboard.writeText(s).then(()=>alert('Copied '+r.length+' Acorn products. Paste them into the coupling matcher.'),()=>prompt('Copy this:',s))})()";
 document.getElementById('bm').href='javascript:'+encodeURIComponent(GRAB);
-/*@@ARROWKEY*/
+// ---- keys: family | size | part [| extra] ----
+function arrowKey(p){const s=(p.sku||'').toUpperCase().replace(/\s/g,''),n=p.title||'';let m;
+ if(/\.COMPLETE$/.test(s)){if(m=/^L-?(\d+)\.COMPLETE$/.exec(s))return 'LJAW|'+(+m[1])+'|C';return ''}
+ if(m=/^T(\d+)(B|H|F)?(FRAS)?$/.exec(s)){const k=m[2]||'T';const b=/[HF]/.test(k)?((/\((\d{4})\)/.exec(n)||[])[1]||''):'';return 'TYRE|'+(+m[1])+'|'+k+'|'+(m[3]?'FRAS':'')+'|'+b}
+ if(m=/^RFC0*(\d+)$/.exec(s))return 'HRC|'+(+m[1])+'|T';
+ if(m=/^LJ-?(\d+)$/.exec(s))return 'LJAW|'+(+m[1])+'|I';
+ if(m=/^L-(\d+)$/.exec(s))return 'LJAW|'+(+m[1])+'|H';
+ if(m=/^AC-(\d+)$/.exec(s))return 'CHAIN|'+m[1];
+ if(m=/^RTX-?(\d+)([RY])$/.exec(s))return 'ARO|'+(+m[1])+'|'+(m[2]==='R'?'98':'92');
+ return ''}
+const BASIS={ARO:'size + element hardness (Shore)',HRC:'size code (Acorn does not list torque)',TYRE:'size code + bush',LJAW:'size code',CHAIN:'size code'};
 /*@@ACORNKEY*/
 /*@@LOAD*/
 /*@@MATCH*/
