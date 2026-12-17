@@ -62,6 +62,14 @@ function match(items){const idx=new Map();for(const p of ARROW){if(!(p.price>0))
   if(Math.abs(pct)>=50)fl.push('gap 50%+');if(fam!=='ARO')fl.push('check: equivalent range, different maker');
   res.push({arrow:h,acorn:x,diff,pct,basis:BASIS[fam]||'size code',flag:fl.join(', ')})}
  return {res,none}}
-/*@@RENDER*/
+const $=id=>document.getElementById(id);
+$('go').onclick=()=>{const note=$('note');note.className='hint';try{
+ if(!ARROW.length)throw new Error('Arrow data is not loaded yet.');
+ const items=parsePaste($('paste').value.trim());const {res,none}=match(items);RESULT=res;
+ $('rows').innerHTML=res.map(r=>'<tr><td>'+esc(r.arrow.sku)+'</td><td><a href="'+esc(r.arrow.url)+'" target="_blank">'+esc(r.arrow.title)+'</a></td><td>£'+r.arrow.price.toFixed(2)+'</td><td><a href="'+esc(r.acorn.url)+'" target="_blank">'+esc(r.acorn.title)+'</a></td><td>£'+r.acorn.price.toFixed(2)+'</td><td class="'+(r.diff>0?'pos':'neg')+'">'+r.diff.toFixed(2)+'</td><td class="'+(r.diff>0?'pos':'neg')+'">'+r.pct.toFixed(1)+'%</td><td>'+esc(r.basis)+'</td><td>'+esc(r.flag)+'</td></tr>').join('');
+ $('outCard').hidden=false;$('sum').textContent=res.length+' matched, '+none.length+' not matched, of '+items.length+' Acorn products.';
+ }catch(e){note.className='hint err';note.textContent=e.message}};
+$('clr').onclick=()=>{$('paste').value='';$('rows').innerHTML='';$('outCard').hidden=true;RESULT=[]};
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 /*@@CSV*/
 </script></main></body></html>
