@@ -71,5 +71,8 @@ $('go').onclick=()=>{const note=$('note');note.className='hint';try{
  }catch(e){note.className='hint err';note.textContent=e.message}};
 $('clr').onclick=()=>{$('paste').value='';$('rows').innerHTML='';$('outCard').hidden=true;RESULT=[]};
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
-/*@@CSV*/
+$('csv').onclick=()=>{const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
+ const h=['arrow_sku','arrow_title','arrow_price','acorn_title','acorn_code','acorn_price','difference','difference_pct','match_basis','flags','arrow_url','acorn_url'];
+ const lines=[h.join(',')].concat(RESULT.map(r=>[r.arrow.sku,r.arrow.title,r.arrow.price.toFixed(2),r.acorn.title,r.acorn.code,r.acorn.price.toFixed(2),r.diff.toFixed(2),r.pct.toFixed(1),r.basis,r.flag,r.arrow.url,r.acorn.url].map(q).join(',')));
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/csv'}));a.download='arrow-vs-acorn-couplings.csv';a.click()};
 </script></main></body></html>
