@@ -42,10 +42,12 @@ function arrowKey(p){const s=(p.sku||'').toUpperCase().replace(/\s/g,''),n=p.tit
  if(m=/^LJ-?(\d+)$/.exec(s))return 'LJAW|'+(+m[1])+'|I';
  if(m=/^L-(\d+)$/.exec(s))return 'LJAW|'+(+m[1])+'|H';
  if(m=/^AC-(\d+)$/.exec(s))return 'CHAIN|'+m[1];
+ if(m=/^AF(\d+)-(\d+)-(\d+)$/.exec(s)){const b=[+m[2],+m[3]].sort((x,y)=>x-y);return 'BEAM|'+(+m[1])+'|'+b[0]+'x'+b[1]}
  if(m=/^RTX-?(\d+)([RY])$/.exec(s))return 'ARO|'+(+m[1])+'|'+(m[2]==='R'?'98':'92');
  return ''}
-const BASIS={ARO:'size + element hardness (Shore)',HRC:'size code (Acorn does not list torque)',TYRE:'size code + bush',LJAW:'size code',CHAIN:'size code'};
+const BASIS={ARO:'size + element hardness (Shore)',HRC:'size code (Acorn does not list torque)',TYRE:'size code + bush',LJAW:'size code',CHAIN:'size code',BEAM:'size (OD) + both bores + clamp fixing (aluminium)'};
 function acornKey(x){const T=(x.title+' '+x.code).toUpperCase(),S=(x.sub||'').toUpperCase();let m;
+ if(/CLAMP STYLE/.test(T)&&(m=/(?:^|[\s,])(?:FCMR|PCMR|FSMR|PSMR|MWC|MWS|FCR|PCR|FSR)(\d+)-(\d+)-(\d+)-A\b/.exec(T))){const b=[+m[2],+m[3]].sort((x,y)=>x-y);return 'BEAM|'+(+m[1])+'|'+b[0]+'x'+b[1]}
  if(m=/ROTEX\s*(\d+)-(\d\d)SH/.exec(T))return 'ARO|'+(+m[1])+'|'+m[2];
  if(/ELEMENT|SPIDER/.test(S+' '+T)&&(m=/\b(?:FRC|PRC|HRC)\s?0*(\d{2,3})(?:NR|SBR|BK|HY)?\b/.exec(T)))return 'HRC|'+(+m[1])+'|T';
  if(m=/(?:^|[\s,])F\s?(\d+)\s?([THBF])\b/.exec(T)){const b=(/\b(\d{4})\b/.exec(T+' '+S)||[])[1]||'';return 'TYRE|'+(+m[1])+'|'+m[2]+'|'+(/FRAS/.test(T)?'FRAS':'')+'|'+(/[HF]/.test(m[2])?b:'')}
@@ -63,7 +65,7 @@ function match(items){const idx=new Map();for(const p of ARROW){if(!(p.price>0))
  const res=[],none=[];
  for(const x of items){const k=acornKey(x),h=k&&idx.get(k);if(!h||!(x.price>0)){none.push(x);continue}
   const fam=k.split('|')[0],diff=x.price-h.price,pct=diff/h.price*100,fl=[];
-  if(Math.abs(pct)>=50)fl.push('gap 50%+');if(fam!=='ARO')fl.push('check: equivalent range, different maker');
+  if(Math.abs(pct)>=50)fl.push('gap 50%+');if(fam==='BEAM'){fl.push('check OD and length against the Arrow listing');if(/SIX BEAM/i.test(x.title))fl.push('six-beam (longer)')}else if(fam!=='ARO')fl.push('check: equivalent range, different maker');
   res.push({arrow:h,acorn:x,diff,pct,basis:BASIS[fam]||'size code',flag:fl.join(', ')})}
  return {res,none}}
 const $=id=>document.getElementById(id);
