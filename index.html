@@ -48,7 +48,10 @@ function acornKey(x){const T=(x.title+' '+x.code).toUpperCase(),S=(x.sub||'').to
  if(/ELEMENT|SPIDER|INSERT/.test(S)&&(m=/(?:^|[\s,])L-?0*(\d{2,3})\b/.exec(T)))return 'LJAW|'+(+m[1])+'|I';
  if(/HUB/.test(S)&&(m=/(?:^|[\s,])L-?0*(\d{2,3})\b/.exec(T)))return 'LJAW|'+(+m[1])+'|H';
  return ''}
-/*@@LOAD*/
+// ---- state ----
+let ARROW=[],RESULT=[];
+fetch('/api/arrow').then(r=>r.json()).then(d=>{if(!d.products)throw new Error(d.error||'no data');ARROW=d.products;
+ document.getElementById('arrowNote').textContent=ARROW.length+' Arrow coupling products loaded ('+ARROW.filter(p=>arrowKey(p)).length+' have a matchable code).'}).catch(e=>{const n=document.getElementById('arrowNote');n.className='hint err';n.textContent='Could not load Arrow data: '+e.message});
 /*@@MATCH*/
 /*@@RENDER*/
 /*@@CSV*/
