@@ -26,6 +26,10 @@ th{background:#eef1f5;position:sticky;top:0}.pos{color:#b3261e}.neg{color:#1a7f3
 <div style="overflow:auto;max-height:70vh"><table><thead><tr><th>Arrow SKU</th><th>Arrow product</th><th>Arrow £</th><th>Acorn product</th><th>Acorn £</th><th>Diff £</th><th>Diff %</th><th>Match basis</th><th>Flags</th></tr></thead><tbody id="rows"></tbody></table></div>
 <p class="hint">Diff = Acorn − Arrow. A positive % means Acorn is dearer. Check whether each site's listing price is ex VAT before relying on the gaps.</p></div>
 
+<div class="card" id="unmCard" hidden><b>Not matched</b> <span id="unmSum" class="hint"></span>
+<div style="overflow:auto;max-height:50vh"><table><thead><tr><th>Acorn product</th><th>Code</th><th>Description</th><th>Acorn £</th></tr></thead><tbody id="unmRows"></tbody></table></div>
+<p class="hint">These Acorn products have no Arrow equivalent that the tool can match. They are kept and included in the CSV.</p></div>
+
 <script>
 // ---- Acorn grab bookmarklet ----
 const GRAB="(()=>{const r=[...document.querySelectorAll('.ec-result')].map(e=>{const a=e.querySelector('.ec-result-title a');return{title:a?a.innerText.trim():'',code:(a&&a.dataset.itemcode)||'',sub:((e.querySelector('.ec-result-subtitle')||{}).innerText||'').replace(/\\s+/g,' ').trim(),price:+((((e.querySelector('.ec-result-price')||{}).innerText||'').match(/[\\d,]+\\.\\d\\d/)||['0'])[0]).replace(',',''),url:a?new URL(a.getAttribute('href'),location.href).href:''}}).filter(x=>x.title);const s=JSON.stringify(r);navigator.clipboard.writeText(s).then(()=>alert('Copied '+r.length+' Acorn products. Paste them into the coupling matcher.'),()=>prompt('Copy this:',s))})()";
@@ -49,7 +53,7 @@ function acornKey(x){const T=(x.title+' '+x.code).toUpperCase(),S=(x.sub||'').to
  if(/HUB/.test(S)&&(m=/(?:^|[\s,])L-?0*(\d{2,3})\b/.exec(T)))return 'LJAW|'+(+m[1])+'|H';
  return ''}
 // ---- state ----
-let ARROW=[],RESULT=[];
+let ARROW=[];
 fetch('/api/arrow').then(r=>r.json()).then(d=>{if(!d.products)throw new Error(d.error||'no data');ARROW=d.products;
  document.getElementById('arrowNote').textContent=ARROW.length+' Arrow coupling products loaded ('+ARROW.filter(p=>arrowKey(p)).length+' have a matchable code).'}).catch(e=>{const n=document.getElementById('arrowNote');n.className='hint err';n.textContent='Could not load Arrow data: '+e.message});
 function parsePaste(t){let a=[];try{a=JSON.parse(t.replace(/\]\s*\[/g,','))}catch(e){throw new Error('That text is not what the Acorn grab copies.')}
@@ -63,16 +67,33 @@ function match(items){const idx=new Map();for(const p of ARROW){if(!(p.price>0))
   res.push({arrow:h,acorn:x,diff,pct,basis:BASIS[fam]||'size code',flag:fl.join(', ')})}
  return {res,none}}
 const $=id=>document.getElementById(id);
+const LS='cmResults';let ROWS=new Map(),UNM=new Map();
+const kOf=x=>x.url||(x.code+'|'+x.title);
+try{const sv=JSON.parse(localStorage.getItem(LS)||'{}');(sv.rows||[]).forEach(r=>ROWS.set(kOf(r.acorn),r));(sv.unm||[]).forEach(x=>UNM.set(kOf(x),x))}catch(e){}
+function save(){try{localStorage.setItem(LS,JSON.stringify({rows:[...ROWS.values()],unm:[...UNM.values()]}))}catch(e){}}
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function show(){const rs=[...ROWS.values()],un=[...UNM.values()];
+ $('rows').innerHTML=rs.map(r=>'<tr><td>'+esc(r.arrow.sku)+'</td><td><a href="'+esc(r.arrow.url)+'" target="_blank">'+esc(r.arrow.title)+'</a></td><td>£'+r.arrow.price.toFixed(2)+'</td><td><a href="'+esc(r.acorn.url)+'" target="_blank">'+esc(r.acorn.title)+'</a></td><td>£'+r.acorn.price.toFixed(2)+'</td><td class="'+(r.diff>0?'pos':'neg')+'">'+r.diff.toFixed(2)+'</td><td class="'+(r.diff>0?'pos':'neg')+'">'+r.pct.toFixed(1)+'%</td><td>'+esc(r.basis)+'</td><td>'+esc(r.flag)+'</td></tr>').join('');
+ $('outCard').hidden=!(rs.length||un.length);
+ $('sum').textContent=rs.length+' matched, '+un.length+' not matched (saved in this browser).';
+ $('unmCard').hidden=!un.length;$('unmSum').textContent=un.length+' products';
+ $('unmRows').innerHTML=un.map(x=>'<tr><td><a href="'+esc(x.url)+'" target="_blank">'+esc(x.title)+'</a></td><td>'+esc(x.code)+'</td><td>'+esc(x.sub)+'</td><td>£'+(+x.price||0).toFixed(2)+'</td></tr>').join('')}
 $('go').onclick=()=>{const note=$('note');note.className='hint';try{
  if(!ARROW.length)throw new Error('Arrow data is not loaded yet.');
- const items=parsePaste($('paste').value.trim());const {res,none}=match(items);RESULT=res;
- $('rows').innerHTML=res.map(r=>'<tr><td>'+esc(r.arrow.sku)+'</td><td><a href="'+esc(r.arrow.url)+'" target="_blank">'+esc(r.arrow.title)+'</a></td><td>£'+r.arrow.price.toFixed(2)+'</td><td><a href="'+esc(r.acorn.url)+'" target="_blank">'+esc(r.acorn.title)+'</a></td><td>£'+r.acorn.price.toFixed(2)+'</td><td class="'+(r.diff>0?'pos':'neg')+'">'+r.diff.toFixed(2)+'</td><td class="'+(r.diff>0?'pos':'neg')+'">'+r.pct.toFixed(1)+'%</td><td>'+esc(r.basis)+'</td><td>'+esc(r.flag)+'</td></tr>').join('');
- $('outCard').hidden=false;$('sum').textContent=res.length+' matched, '+none.length+' not matched, of '+items.length+' Acorn products.';
+ const txt=$('paste').value.trim();let items;
+ if(txt)items=parsePaste(txt);else if(UNM.size)items=[...UNM.values()];else if(ROWS.size){show();return}else throw new Error('Paste a page first.');
+ const {res,none}=match(items);
+ res.forEach(r=>{ROWS.set(kOf(r.acorn),r);UNM.delete(kOf(r.acorn))});
+ none.forEach(x=>{if(!ROWS.has(kOf(x)))UNM.set(kOf(x),x)});
+ save();$('paste').value='';show();
+ note.textContent=(txt?'Added ':'Re-checked ')+items.length+' products: '+res.length+' matched, '+none.length+' not matched. Paste the next page to add more.';
  }catch(e){note.className='hint err';note.textContent=e.message}};
-$('clr').onclick=()=>{$('paste').value='';$('rows').innerHTML='';$('outCard').hidden=true;RESULT=[]};
-function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+$('clr').onclick=()=>{ROWS.clear();UNM.clear();save();$('paste').value='';show();$('note').className='hint';$('note').textContent='Cleared all saved results.'};
 $('csv').onclick=()=>{const q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"';
- const h=['arrow_sku','arrow_title','arrow_price','acorn_title','acorn_code','acorn_price','difference','difference_pct','match_basis','flags','arrow_url','acorn_url'];
- const lines=[h.join(',')].concat(RESULT.map(r=>[r.arrow.sku,r.arrow.title,r.arrow.price.toFixed(2),r.acorn.title,r.acorn.code,r.acorn.price.toFixed(2),r.diff.toFixed(2),r.pct.toFixed(1),r.basis,r.flag,r.arrow.url,r.acorn.url].map(q).join(',')));
+ const h=['status','arrow_sku','arrow_title','arrow_price','acorn_title','acorn_code','acorn_description','acorn_price','difference','difference_pct','match_basis','flags','arrow_url','acorn_url'];
+ const m=[...ROWS.values()].map(r=>['matched',r.arrow.sku,r.arrow.title,r.arrow.price.toFixed(2),r.acorn.title,r.acorn.code,r.acorn.sub,r.acorn.price.toFixed(2),r.diff.toFixed(2),r.pct.toFixed(1),r.basis,r.flag,r.arrow.url,r.acorn.url]);
+ const u=[...UNM.values()].map(x=>['not matched','','','',x.title,x.code,x.sub,(+x.price||0).toFixed(2),'','','','','',x.url]);
+ const lines=[h.join(',')].concat(m.concat(u).map(r=>r.map(q).join(',')));
  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/csv'}));a.download='arrow-vs-acorn-couplings.csv';a.click()};
+show();
 </script></main></body></html>
