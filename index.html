@@ -52,7 +52,16 @@ function acornKey(x){const T=(x.title+' '+x.code).toUpperCase(),S=(x.sub||'').to
 let ARROW=[],RESULT=[];
 fetch('/api/arrow').then(r=>r.json()).then(d=>{if(!d.products)throw new Error(d.error||'no data');ARROW=d.products;
  document.getElementById('arrowNote').textContent=ARROW.length+' Arrow coupling products loaded ('+ARROW.filter(p=>arrowKey(p)).length+' have a matchable code).'}).catch(e=>{const n=document.getElementById('arrowNote');n.className='hint err';n.textContent='Could not load Arrow data: '+e.message});
-/*@@MATCH*/
+function parsePaste(t){let a=[];try{a=JSON.parse(t.replace(/\]\s*\[/g,','))}catch(e){throw new Error('That text is not what the Acorn grab copies.')}
+ if(!Array.isArray(a)||!a.every(x=>x&&x.title))throw new Error('That text is not what the Acorn grab copies.');return a}
+
+function match(items){const idx=new Map();for(const p of ARROW){if(!(p.price>0))continue;const k=arrowKey(p);if(!k)continue;const c=idx.get(k);if(!c||p.price<c.price)idx.set(k,p)}
+ const res=[],none=[];
+ for(const x of items){const k=acornKey(x),h=k&&idx.get(k);if(!h||!(x.price>0)){none.push(x);continue}
+  const fam=k.split('|')[0],diff=x.price-h.price,pct=diff/h.price*100,fl=[];
+  if(Math.abs(pct)>=50)fl.push('gap 50%+');if(fam!=='ARO')fl.push('check: equivalent range, different maker');
+  res.push({arrow:h,acorn:x,diff,pct,basis:BASIS[fam]||'size code',flag:fl.join(', ')})}
+ return {res,none}}
 /*@@RENDER*/
 /*@@CSV*/
 </script></main></body></html>
