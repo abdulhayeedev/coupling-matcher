@@ -27,7 +27,9 @@ th{background:#eef1f5;position:sticky;top:0}.pos{color:#b3261e}.neg{color:#1a7f3
 <p class="hint">Diff = Acorn − Arrow. A positive % means Acorn is dearer. Check whether each site's listing price is ex VAT before relying on the gaps.</p></div>
 
 <script>
-/*@@GRAB*/
+// ---- Acorn grab bookmarklet ----
+const GRAB="(()=>{const r=[...document.querySelectorAll('.ec-result')].map(e=>{const a=e.querySelector('.ec-result-title a');return{title:a?a.innerText.trim():'',code:(a&&a.dataset.itemcode)||'',sub:((e.querySelector('.ec-result-subtitle')||{}).innerText||'').replace(/\\s+/g,' ').trim(),price:+((((e.querySelector('.ec-result-price')||{}).innerText||'').match(/[\\d,]+\\.\\d\\d/)||['0'])[0]).replace(',',''),url:a?new URL(a.getAttribute('href'),location.href).href:''}}).filter(x=>x.title);const s=JSON.stringify(r);navigator.clipboard.writeText(s).then(()=>alert('Copied '+r.length+' Acorn products. Paste them into the coupling matcher.'),()=>prompt('Copy this:',s))})()";
+document.getElementById('bm').href='javascript:'+encodeURIComponent(GRAB);
 /*@@ARROWKEY*/
 /*@@ACORNKEY*/
 /*@@LOAD*/
